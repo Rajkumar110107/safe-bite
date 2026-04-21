@@ -9,6 +9,15 @@ export default function ConnectionBadge({ status }) {
             </div>
         );
     }
+
+    if (status === 'simulation') {
+        return (
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-[11px] font-black tracking-widest uppercase mb-4 shadow-sm border border-yellow-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-bounce"></span>
+                SIMULATION MODE
+            </div>
+        );
+    }
     
     return (
         <div className="inline-flex items-center gap-2 px-3 py-1 bg-error-container text-on-error-container rounded-full text-[11px] font-black tracking-widest uppercase mb-4 shadow-sm border border-error/20">

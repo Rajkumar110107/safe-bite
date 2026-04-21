@@ -6,13 +6,15 @@ import GasBar from './GasBar';
 
 export default function Dashboard({ data }) {
     if (data?.deviceStatus === "disconnected" || data?.error === "Device not connected") {
-        return (
-            <div className="empty-state">
-                <div className="empty-icon text-error animate-pulse">⚠️</div>
-                <h2 className="text-error">Device not connected</h2>
-                <p>Please check the USB connection on COM4 and restart the backend.</p>
-            </div>
-        );
+        if (data?.deviceStatus !== "simulation") {
+            return (
+                <div className="empty-state">
+                    <div className="empty-icon text-error animate-pulse">⚠️</div>
+                    <h2 className="text-error">Device not connected</h2>
+                    <p>Please check the USB connection on COM24 and restart the backend.</p>
+                </div>
+            );
+        }
     }
 
     if (!data || !data.prediction || !data.sensorData) {
@@ -20,7 +22,7 @@ export default function Dashboard({ data }) {
             <div className="empty-state">
                 <div className="empty-icon animate-pulse text-primary">📡</div>
                 <h2>Waiting for sensor data...</h2>
-                <p>Reading data from hardware (COM4)...</p>
+                <p>Reading data from hardware (COM24)...</p>
             </div>
         );
     }
@@ -29,7 +31,6 @@ export default function Dashboard({ data }) {
 
     // Presence Badge Logic Fix
     const presence = sensorData?.presence;
-    console.log("Frontend Presence:", presence);
     
     let hasFood = false;
     if (presence === 1) {
@@ -71,24 +72,33 @@ export default function Dashboard({ data }) {
                         <div className="flex justify-between items-start mb-10">
                             <div>
                                 <h3 className="text-2xl font-extrabold tracking-tight mb-1 text-on-surface">Hardware Sensor Matrix</h3>
-                                <p className="text-on-surface-variant text-sm font-medium">Monitoring active COM4 telemetry and state feeds.</p>
+                                <p className="text-on-surface-variant text-sm font-medium">Monitoring active COM24 telemetry and state feeds.</p>
                             </div>
                         </div>
 
-                        <div className="space-y-10">
-                            <SensorCard 
-                                title="Gas Value (MQ)" 
-                                icon="MQ" 
-                                valueText={sensorData.gas_value || 0} 
-                                valueSubtext="RAW"
-                            >
-                                <GasBar value={sensorData.gas_value || 0} />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <SensorCard title="CO2 Level" icon="cloud" valueText={sensorData.co2?.toFixed(0) || 400} valueSubtext="PPM">
+                                <GasBar value={sensorData.co2} max={2000} />
                             </SensorCard>
                             
+                            <SensorCard title="CH4 (Methane)" icon="gas_meter" valueText={sensorData.ch4?.toFixed(2) || 0} valueSubtext="PPM">
+                                <GasBar value={sensorData.ch4} max={500} />
+                            </SensorCard>
+
+                            <SensorCard title="NH3 (Ammonia)" icon="vaping_rooms" valueText={sensorData.nh3?.toFixed(2) || 0} valueSubtext="PPM">
+                                <GasBar value={sensorData.nh3} max={50} />
+                            </SensorCard>
+
+                            <SensorCard title="H2S (Sulfide)" icon="thunderstorm" valueText={sensorData.h2s?.toFixed(2) || 0} valueSubtext="PPM">
+                                <GasBar value={sensorData.h2s} max={20} />
+                            </SensorCard>
+                        </div>
+
+                        <div className="mt-8 pt-8 border-t border-outline-variant/10">
                             <SensorCard 
-                                title="IR Presence" 
-                                icon="IR" 
-                                valueText={hasFood ? 'Food Detected' : 'No Food Detected'} 
+                                title="IR Presence Monitoring" 
+                                icon="sensors" 
+                                valueText={hasFood ? 'Food Sample Detected' : 'Chamber Empty'} 
                                 valueColorClass={hasFood ? 'text-primary' : 'text-error'}
                             >
                                 <div className="h-4 bg-surface-container-highest rounded-full overflow-hidden flex drop-shadow-inner opacity-50 relative">
@@ -105,7 +115,7 @@ export default function Dashboard({ data }) {
                         <div className="bg-primary p-8 rounded-3xl shadow-[0_20px_50px_rgba(0,108,75,0.15)] text-on-primary flex flex-col relative overflow-hidden hover:scale-[1.02] transition-transform duration-300">
                             <p className="text-sm font-bold opacity-80 uppercase tracking-widest mb-2 font-mono">Algorithm Risk Score</p>
                             <h3 className="text-6xl font-black tracking-tighter drop-shadow-sm">
-                                {prediction.riskScore !== undefined ? Math.round(prediction.riskScore * 100) : 0}%
+                                {prediction.riskScore !== undefined ? Math.round(prediction.riskScore) : 0}%
                             </h3>
                             <p className="text-sm leading-relaxed opacity-90 mt-4">Calculated from dynamic multi-sensor array mapping.</p>
                             <div className="absolute -bottom-10 -right-10 opacity-10 rotate-12">

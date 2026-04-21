@@ -1,45 +1,34 @@
 import React, { useState, useEffect } from 'react';
 
-export default function Sensors({ onCalculate, isPredicting }) {
+export default function Sensors({ onCalculate, isPredicting, sensorData }) {
     const [foodType, setFoodType] = useState('Chicken');
-    const [gasValue, setGasValue] = useState(0);
-    const [presence, setPresence] = useState(0);
-    const [storageDays, setStorageDays] = useState(0);
+    const [sensorValues, setSensorValues] = useState({
+        co2: 400,
+        nh3: 0,
+        h2s: 0,
+        ch4: 0,
+        presence: 0,
+        storageDays: 0
+    });
 
-    // Fetch Live Data
+    // Sync with central data
     useEffect(() => {
-        const fetchSensorData = async () => {
-            try {
-                const res = await fetch("http://localhost:3000/latest");
-                if (!res.ok) return;
-                const data = await res.json();
-                
-                if (data && data.sensorData) {
-                    setGasValue(data.sensorData.gas_value || 0);
-                    setPresence(data.sensorData.presence || 0);
-                    setStorageDays(data.sensorData.storageDays || 0);
-                }
-            } catch (err) {
-                // Ignore silent polls
-            }
-        };
-
-        const interval = setInterval(fetchSensorData, 2000);
-        return () => clearInterval(interval);
-    }, []);
+        if (sensorData) {
+            setSensorValues(sensorData);
+        }
+    }, [sensorData]);
 
     // Auto Prediction Loop
     useEffect(() => {
-        if (presence === 1 && !isPredicting) {
+        if (sensorValues.presence === 1 && !isPredicting) {
             handleCalculate();
         }
-    }, [presence]);
+    }, [sensorValues.presence]);
 
     const handleCalculate = (e) => {
         if (e) e.preventDefault();
-        console.log("Sensor Data:", gasValue, presence, storageDays);
-        // Fire central prediction hook using the synced automated values
-        onCalculate(foodType, gasValue, presence, storageDays);
+        // Fire central prediction hook using the synced values
+        onCalculate(foodType, sensorValues.co2, sensorValues.presence, sensorValues.storageDays);
     };
 
     return (
@@ -48,7 +37,7 @@ export default function Sensors({ onCalculate, isPredicting }) {
                 <div>
                     <h2 className="text-4xl font-black font-headline text-on-surface tracking-tight">Sensor Input Matrix</h2>
                     <p className="text-on-surface-variant max-w-md mt-2 leading-relaxed">
-                        Features explicitly bound to active physical COM4 streams for realtime transformation.
+                        Features explicitly bound to active physical COM24 streams for realtime transformation.
                     </p>
                 </div>
             </div>
@@ -77,7 +66,7 @@ export default function Sensors({ onCalculate, isPredicting }) {
                                 
                                 <button 
                                     type="submit" 
-                                    disabled={isPredicting || presence === 0}
+                                    disabled={isPredicting || sensorValues.presence === 0}
                                     className="mt-4 bg-gradient-to-r from-primary to-primary-container text-white py-3 px-4 rounded-full font-bold shadow-lg shadow-primary/20 flex justify-center items-center gap-2 hover:-translate-y-0.5 transition-transform disabled:opacity-50 disabled:hover:translate-y-0 outline-none"
                                 >
                                     {isPredicting ? (
@@ -85,19 +74,30 @@ export default function Sensors({ onCalculate, isPredicting }) {
                                     ) : (
                                         <span className="material-symbols-outlined text-sm">bolt</span>
                                     )}
-                                    {isPredicting ? 'Predicting...' : presence === 0 ? 'Awaiting Food Sample...' : 'Run AI Prediction'}
+                                    {isPredicting ? 'Predicting...' : sensorValues.presence === 0 ? 'Awaiting Food Sample...' : 'Run AI Prediction'}
                                 </button>
                             </form>
                         </div>
                         
                         <div className="lg:w-2/3 grid grid-cols-2 lg:grid-cols-3 gap-6">
                             <div className="bg-surface-container-low p-6 rounded-2xl flex flex-col justify-between hover:shadow-md transition-shadow duration-300 relative overflow-hidden">
-                                <span className="material-symbols-outlined text-primary mb-4 w-fit">gas_meter</span>
+                                <span className="material-symbols-outlined text-primary mb-4 w-fit">cloud</span>
                                 <div>
-                                    <label className="text-xs font-bold text-on-surface-variant/80 uppercase tracking-widest mb-1 block">Gas Value (MQ)</label>
+                                    <label className="text-xs font-bold text-on-surface-variant/80 uppercase tracking-widest mb-1 block">CO2 (PPM)</label>
                                     <input 
-                                        type="number" value={gasValue} readOnly
+                                        type="number" value={sensorValues.co2?.toFixed(0)} readOnly
                                         className="bg-transparent border-b-2 border-slate-200 w-full text-2xl font-black outline-none p-0 cursor-not-allowed opacity-80"
+                                    />
+                                </div>
+                            </div>
+                            
+                            <div className="bg-surface-container-low p-6 rounded-2xl flex flex-col justify-between hover:shadow-md transition-shadow duration-300 relative overflow-hidden">
+                                <span className="material-symbols-outlined text-primary mb-4 w-fit">vaping_rooms</span>
+                                <div>
+                                    <label className="text-xs font-bold text-on-surface-variant/80 uppercase tracking-widest mb-1 block">NH3 (Ammonia)</label>
+                                    <input 
+                                        type="text" value={sensorValues.nh3?.toFixed(2)} readOnly
+                                        className="bg-transparent border-b-2 border-slate-200 w-full text-xl font-black outline-none p-0 cursor-not-allowed border-primary text-primary"
                                     />
                                 </div>
                             </div>
@@ -105,21 +105,10 @@ export default function Sensors({ onCalculate, isPredicting }) {
                             <div className="bg-surface-container-low p-6 rounded-2xl flex flex-col justify-between hover:shadow-md transition-shadow duration-300 relative overflow-hidden">
                                 <span className="material-symbols-outlined text-primary mb-4 w-fit">sensors</span>
                                 <div>
-                                    <label className="text-xs font-bold text-on-surface-variant/80 uppercase tracking-widest mb-1 block">IR Presence</label>
+                                    <label className="text-xs font-bold text-on-surface-variant/80 uppercase tracking-widest mb-1 block">IR Status</label>
                                     <input 
-                                        type="text" value={presence === 1 ? "Detected" : "Not Detected"} readOnly
-                                        className={`bg-transparent border-b-2 w-full text-xl font-black outline-none p-0 cursor-not-allowed ${presence === 1 ? 'border-primary text-primary' : 'border-error text-error opacity-80'}`}
-                                    />
-                                </div>
-                            </div>
-                            
-                            <div className="bg-surface-container-low p-6 rounded-2xl flex flex-col justify-between hover:shadow-md transition-shadow duration-300 relative overflow-hidden">
-                                <span className="material-symbols-outlined text-primary mb-4 w-fit">calendar_month</span>
-                                <div>
-                                    <label className="text-xs font-bold text-on-surface-variant/80 uppercase tracking-widest mb-1 block">Storage Days</label>
-                                    <input 
-                                        type="number" value={storageDays} readOnly
-                                        className="bg-transparent border-b-2 border-slate-200 w-full text-2xl font-black outline-none p-0 cursor-not-allowed opacity-80"
+                                        type="text" value={sensorValues.presence === 1 ? "Active" : "Idle"} readOnly
+                                        className={`bg-transparent border-b-2 w-full text-xl font-black outline-none p-0 cursor-not-allowed ${sensorValues.presence === 1 ? 'border-primary text-primary' : 'border-error text-error opacity-80'}`}
                                     />
                                 </div>
                             </div>

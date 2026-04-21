@@ -7,43 +7,52 @@ import About from '../components/About';
 import Sidebar from '../components/Sidebar';
 import Topbar from '../components/Topbar';
 
+import { Routes, Route, Navigate } from 'react-router-dom';
+import AIInsights from '../components/AIInsights';
+import Settings from '../components/Settings';
+import Profile from '../components/Profile';
+
 export default function Home() {
-    const [activeTab, setActiveTab] = useState('Sensors');
     const [history, setHistory] = useState([]);
     const [currentData, setCurrentData] = useState(null);
     const [isPredicting, setIsPredicting] = useState(false);
 
+    // Dynamic Backend URL from Vite Env
+    const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
+
     useEffect(() => {
         const interval = setInterval(async () => {
             try {
-                const response = await fetch('http://localhost:3000/latest');
+                const response = await fetch(`${BACKEND_URL}/latest`);
                 if (response.ok) {
                     const data = await response.json();
+                    
                     if (data && data.deviceStatus === "disconnected") {
-                        setCurrentData({ status: "Device not connected" });
-                        return;
-                    }
-                    if (data && data.deviceStatus === "connected" && !data.sensorData) {
-                        setCurrentData(null); // Show waiting overlay
+                        setCurrentData({ status: "Device not connected", deviceStatus: "disconnected" });
                         return;
                     }
 
-                    if (data && data.prediction && data.sensorData) {
-                        console.log("Frontend received:", data);
-                        setCurrentData(data);
+                    if (data && (data.deviceStatus === "connected" || data.deviceStatus === "simulation")) {
+                        if (!data.sensorData && data.deviceStatus === "connected") {
+                            setCurrentData(null); // Show waiting overlay
+                        } else {
+                            setCurrentData(data);
+                        }
                     }
+                } else {
+                    setCurrentData({ status: "Backend unreachable", deviceStatus: "disconnected" });
                 }
             } catch (err) {
-                // Ignore silent poll errors if backend disconnects temporarily
+                setCurrentData({ status: "Server error", deviceStatus: "disconnected" });
             }
-        }, 2000);
+        }, 1500);
         return () => clearInterval(interval);
-    }, []);
+    }, [BACKEND_URL]);
 
     const handleCalculate = async (foodType, gasValue, presence, days) => {
         setIsPredicting(true);
         try {
-            const response = await fetch('http://localhost:3000/predict', {
+            const response = await fetch(`${BACKEND_URL}/predict`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -52,82 +61,43 @@ export default function Home() {
                     storageDays: Number(days)
                 })
             });
-            
             const data = await response.json();
-            
-            if (!response.ok || data.error) {
-                throw new Error(data.error || `HTTP error! status: ${response.status}`);
-            }
-
-            console.log("API Response:", data);
-            
-            let colorClass, iconType;
-            if (data.status === 'Spoiled') {
-                colorClass = 'status-red';
-                iconType = 'x';
-            } else if (data.status === 'Consume Soon') {
-                colorClass = 'status-yellow';
-                iconType = 'alert-triangle';
-            } else {
-                colorClass = 'status-green';
-                iconType = 'check';
-            }
+            if (!response.ok || data.error) throw new Error(data.error || "Prediction failed");
 
             const newData = {
                 id: Date.now(),
-                date: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString(),
+                date: new Date().toLocaleString(),
                 foodType,
-                colorClass,
-                iconType,
                 status: data.status,
                 riskScore: data.riskScore,
-                deviceStatus: "manual_override",
-                sensorData: {
-                    gas_value: Number(gasValue),
-                    presence: Number(presence),
-                    storageDays: Number(days)
-                },
-                prediction: {
-                    status: data.status,
-                    recommendation: data.recommendation,
-                    riskScore: data.riskScore,
-                    timeRemaining: data.timeRemaining
-                }
+                prediction: data,
+                sensorData: { gas_value: Number(gasValue), presence: Number(presence), storageDays: Number(days) }
             };
             setCurrentData(newData);
             setHistory([newData, ...history]);
-            setActiveTab('Dashboard');
         } catch (error) {
             console.error('Error fetching prediction:', error);
-            alert(error.message === "Prediction failed" ? "Prediction failed" : "Failed to connect to ML backend or backend processing failed. Please check the server.");
         } finally {
             setIsPredicting(false);
         }
     };
 
-    const renderContent = () => {
-        switch (activeTab) {
-            case 'Dashboard':
-                return <Dashboard data={currentData} />;
-            case 'Sensors':
-                return <Sensors onCalculate={handleCalculate} isPredicting={isPredicting} />;
-            case 'History':
-                return <History history={history} />;
-            case 'Alerts':
-                return <Alerts history={history} />;
-            case 'About':
-                return <About />;
-            default:
-                return <Dashboard data={currentData} />;
-        }
-    };
-
     return (
-        <div className="min-h-screen bg-surface text-on-surface font-body">
-            <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+        <div className="min-h-screen bg-[#f8fafc] text-on-surface font-body">
+            <Sidebar />
             <Topbar />
             <main className="ml-64 pt-16 min-h-screen">
-                {renderContent()}
+                <Routes>
+                    <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                    <Route path="/dashboard" element={<Dashboard data={currentData} />} />
+                    <Route path="/sensors" element={<Sensors onCalculate={handleCalculate} isPredicting={isPredicting} sensorData={currentData?.sensorData} />} />
+                    <Route path="/history" element={<History history={history} />} />
+                    <Route path="/alerts" element={<Alerts history={history} />} />
+                    <Route path="/ai-insights" element={<AIInsights />} />
+                    <Route path="/settings" element={<Settings />} />
+                    <Route path="/profile" element={<Profile />} />
+                    <Route path="/about" element={<About />} />
+                </Routes>
             </main>
         </div>
     );

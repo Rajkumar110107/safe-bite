@@ -5,8 +5,8 @@ export default function SensorCard({ title, icon, valueText, valueSubtext, value
         <div className="space-y-4 group">
             <div className="flex justify-between items-end">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/20 flex items-center justify-center font-black text-on-surface-variant group-hover:bg-primary-container group-hover:text-on-primary-container transition-colors duration-300">
-                        {icon}
+                    <div className="w-10 h-10 rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/20 flex items-center justify-center text-on-surface-variant group-hover:bg-primary-container group-hover:text-on-primary-container transition-colors duration-300">
+                        <span className="material-symbols-outlined">{icon}</span>
                     </div>
                     <div>
                         <p className="text-sm font-bold text-on-surface">{title}</p>

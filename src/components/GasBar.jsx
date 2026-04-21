@@ -1,15 +1,15 @@
 import React from 'react';
 
-export default function GasBar({ value }) {
-    // Normalize to percentage against maximum expected safe gas boundary 1023
-    const safeMax = 1023;
+export default function GasBar({ value, max = 100 }) {
+    // Normalize to percentage against provided maximum
+    const safeMax = max;
     const boundedValue = Math.min(Math.max(value, 0), safeMax);
     const percentage = (boundedValue / safeMax) * 100;
 
     return (
         <div className="h-4 bg-surface-container-highest rounded-full overflow-hidden flex drop-shadow-inner border border-outline-variant/10">
             <div 
-                className="h-full bg-primary rounded-full transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[inset_0_0_8px_rgba(0,0,0,0.1)] relative" 
+                className={`h-full ${percentage > 70 ? 'bg-error' : percentage > 40 ? 'bg-yellow-500' : 'bg-primary'} rounded-full transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[inset_0_0_8px_rgba(0,0,0,0.1)] relative`} 
                 style={{ width: `${percentage}%` }}
             >
                 {/* Glow effect on the tip */}

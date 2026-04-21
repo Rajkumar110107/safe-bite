@@ -36,13 +36,14 @@ export default function StatusCircle({ status, recommendation }) {
                         </linearGradient>
                     </defs>
                 </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className={`text-3xl text-center px-4 font-black tracking-tighter leading-tight ${renderTextClass}`}>
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 bg-white/5 backdrop-blur-sm rounded-full">
+                    <span className={`text-2xl text-center font-black tracking-tighter leading-tight uppercase ${renderTextClass}`}>
                         {status}
                     </span>
+                    <div className={`mt-2 w-2 h-2 rounded-full animate-pulse ${isError ? 'bg-error' : isWarning ? 'bg-orange-500' : 'bg-primary'}`}></div>
                 </div>
             </div>
-            <div className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors duration-500 shadow-inner ${renderPillClass}`}>
+            <div className={`px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-colors duration-500 shadow-md ${renderPillClass}`}>
                 {recommendation}
             </div>
         </div>
